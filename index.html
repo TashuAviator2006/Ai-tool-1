@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>මගේ AI සහායක</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .chat-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        /* හෙඩර් සැලසුම */
+        .chat-header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .chat-header h1 {
+            font-size: 1.5em;
+            margin-bottom: 5px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            background: #27ae60;
+            border-radius: 20px;
+            font-size: 0.9em;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        /* සංවාද ප්‍රදර්ශනය */
+        .chat-messages {
+            height: 500px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .user-message .message-content {
+            background: #007bff;
+            color: white;
+            padding: 12px 15px;
+            border-radius: 18px 18px 5px 18px;
+            max-width: 70%;
+            margin-left: auto;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .ai-message .message-content {
+            background: white;
+            color: #333;
+            padding: 12px 15px;
+            border-radius: 18px 18px 18px 5px;
+            max-width: 70%;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .timestamp {
+            font-size: 0.7em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .user-message .timestamp {
+            text-align: right;
+        }
+
+        /* ආදාන කොටස */
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        #userInput {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 1em;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #userInput:focus {
+            border-color: #007bff;
+        }
+
+        #sendBtn {
+            padding: 12px 25px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background 0.3s;
+        }
+
+        #sendBtn:hover {
+            background: #0056b3;
+        }
+
+        #sendBtn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .input-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .clear-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .clear-btn:hover {
+            background: #c82333;
+        }
+
+        /* බාගත කිරීමේ කොටස */
+        .download-section {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .download-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background 0.3s;
+        }
+
+        .download-btn:hover {
+            background: #218838;
+        }
+
+        /* ජංගම උපාංග සඳහා ප්‍රතිචාරාත්මක සැලසුම */
+        @media (max-width: 768px) {
+            .chat-messages {
+                height: 400px;
+            }
+            
+            .user-message .message-content,
+            .ai-message .message-content {
+                max-width: 85%;
+            }
+            
+            .chat-header h1 {
+                font-size: 1.2em;
+            }
+        }
+
+        /* ඇතුලත් වන විට ඇනිමේෂන් */
+        .typing-indicator {
+            display: none;
+            padding: 10px 15px;
+            background: white;
+            border-radius: 18px;
+            max-width: 70px;
+            margin-bottom: 15px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 3px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #666;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <!-- හෙඩර් එක -->
+        <div class="chat-header">
+            <h1>🤖 මගේ AI සහායක</h1>
+            <div class="status">සක්‍රීය</div>
+        </div>
+
+        <!-- සංවාද ප්‍රදර්ශනය -->
+        <div class="chat-messages" id="chatMessages">
+            <div class="message ai-message">
+                <div class="message-content">
+                    <strong>AI:</strong> ආයුබෝවන්! මම ඔබේ AI සහායකයි. මට ඔබට උදව් කළ හැක්කේ කෙසේද?
+                </div>
+                <div class="timestamp" id="timestamp1"></div>
+            </div>
+            
+            <!-- ටයිප් කිරීමේ දර්ශකය -->
+            <div class="typing-indicator" id="typingIndicator">
+                <div class="typing-dots">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- පණිවුඩ ඇතුලත් කිරීම -->
+        <div class="chat-input-container">
+            <div class="input-group">
+                <input type="text" id="userInput" placeholder="ඔබේ ප්‍රශ්නය ඇතුලත් කරන්න..." maxlength="500">
+                <button onclick="sendMessage()" id="sendBtn">යවන්න</button>
+            </div>
+            <div class="input-info">
+                <span id="charCount">0/500</span>
+                <button onclick="clearChat()" class="clear-btn">සංවාදය මකන්න</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- බාගත කිරීමේ විකල්ප -->
+    <div class="download-section">
+        <button onclick="downloadChat()" class="download-btn">💾 සංවාදය බාගත කරන්න</button>
+    </div>
+
+    <script>
+        // මූලික AI ප්‍රතිචාර
+        const aiResponses = {
+            'hello': 'ආයුබෝවන්! මම ඔබේ AI සහායකයි. ඔබට කුමන ආකාරයේ උදව්වක් අවශ්‍යද?',
+            'name': 'මම ඔබේ පුද්ගලික AI සහායකයි. ඔබට මට නමක් දිය හැකිය!',
+            'time': 'වර්තමාන වේලාව: ' + new Date().toLocaleTimeString('si-LK'),
+            'date': 'අද දිනය: ' + new Date().toLocaleDateString('si-LK'),
+            'help': 'මම ඔබට උදව් කිරීමට සූදානම්! ඔබට ප්‍රශ්න අසන්න, තොරතුරු ඉල්ලන්න, හෝ සරල සංවාදයක් ආරම්භ කළ හැකිය.',
+            'thanks': 'ඔබට ස්තුතියි! තවත් යමක් දන්නවා නම් කියන්න.',
+            'default': 'මට ඔබේ ප්‍රශ්නය තේරුම් ගත නොහැක. කරුණාකර වෙනත් ආකාරයකින් ප්‍රශ්නය කරන්න.'
+        };
+
+        // DOM අංග
+        const chatMessages = document.getElementById('chatMessages');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const charCount = document.getElementById('charCount');
+        const typingIndicator = document.getElementById('typingIndicator');
+
+        // අකුරු ගණන අධීක්ෂණය
+        userInput.addEventListener('input', function() {
+            const count = this.value.length;
+            charCount.textContent = `${count}/500`;
+            
+            if (count > 450) {
+                charCount.style.color = 'red';
+            } else if (count > 400) {
+                charCount.style.color = 'orange';
+            } else {
+                charCount.style.color = '#666';
+            }
+            
+            sendBtn.disabled = count === 0;
+        });
+
+        // Enter යතුර එබීම
+        userInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !sendBtn.disabled) {
+                sendMessage();
+            }
+        });
+
+        // පණිවුඩය යවන්න
+        function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            // පරිශීලක පණිවුඩය එකතු කරන්න
+            addMessage(message, 'user');
+            userInput.value = '';
+            charCount.textContent = '0/500';
+            sendBtn.disabled = true;
+
+            // AI ටයිප් කරන ආකාරය පෙන්වන්න
+            showTypingIndicator();
+
+            // AI ප්‍රතිචාරය ප්‍රමාද කරන්න
+            setTimeout(() => {
+                hideTypingIndicator();
+                generateAIResponse(message);
+            }, 1500);
+        }
+
+        // පණිවුඩය එකතු කරන්න
+        function addMessage(content, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            
+            const messageContent = document.createElement('div');
+            messageContent.className = 'message-content';
+            
+            if (sender === 'ai') {
+                messageContent.innerHTML = `<strong>AI:</strong> ${content}`;
+            } else {
+                messageContent.innerHTML = `<strong>ඔබ:</strong> ${content}`;
+            }
+            
+            const timestamp = document.createElement('div');
+            timestamp.className = 'timestamp';
+            timestamp.textContent = getCurrentTime();
+            
+            messageDiv.appendChild(messageContent);
+            messageDiv.appendChild(timestamp);
+            chatMessages.appendChild(messageDiv);
+            
+            // ස්ක්‍රෝල් පහළට
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // AI ප්‍රතිචාරය ජනනය
+        function generateAIResponse(userMessage) {
+            const lowerMessage = userMessage.toLowerCase();
+            let response = aiResponses.default;
+
+            // යතුරු වචන පරීක්ෂා කරන්න
+            if (lowerMessage.includes('හෙලෝ') || lowerMessage.includes('ආයුබෝවන්') || lowerMessage.includes('hello')) {
+                response = aiResponses.hello;
+            } else if (lowerMessage.includes('නම') || lowerMessage.includes('name')) {
+                response = aiResponses.name;
+            } else if (lowerMessage.includes('වේලාව') || lowerMessage.includes('time')) {
+                response = aiResponses.time;
+            } else if (lowerMessage.includes('දිනය') || lowerMessage.includes('date')) {
+                response = aiResponses.date;
+            } else if (lowerMessage.includes('උදව්') || lowerMessage.includes('help')) {
+                response = aiResponses.help;
+            } else if (lowerMessage.includes('ස්තුතියි') || lowerMessage.includes('thanks')) {
+                response = aiResponses.thanks;
+            } else if (lowerMessage.includes('කොහොමද') || lowerMessage.includes('කොහොම')) {
+                response = 'මම හොඳින්! ඔබ කොහොමද?';
+            }
+
+            addMessage(response, 'ai');
+        }
+
+        // වර්තමාන වේලාව ලබාගන්න
+        function getCurrentTime() {
+            return new Date().toLocaleTimeString('si-LK', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+        }
+
+        // ටයිප් කිරීමේ දර්ශකය පෙන්වන්න
+        function showTypingIndicator() {
+            typingIndicator.style.display = 'block';
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // ටයිප් කිරීමේ දර්ශකය සඟවන්න
+        function hideTypingIndicator() {
+            typingIndicator.style.display = 'none';
+        }
+
+        // සංවාදය මකන්න
+        function clearChat() {
+            if (confirm('ඔබට සැකයක් නැතිව සම්පූර්ණ සංවාදය මැකීමට අවශ්‍යද?')) {
+                chatMessages.innerHTML = `
+                    <div class="message ai-message">
+                        <div class="message-content">
+                            <strong>AI:</strong> ආයුබෝවන්! මම ඔබේ AI සහායකයි. මට ඔබට උදව් කළ හැක්කේ කෙසේද?
+                        </div>
+                        <div class="timestamp">${getCurrentTime()}</div>
+                    </div>
+                    <div class="typing-indicator" id="typingIndicator">
+                        <div class="typing-dots">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+                    </div>
+                `;
+                // DOM නැවත සකසන්න
+                typingIndicator = document.getElementById('typingIndicator');
+                typingIndicator.style.display = 'none';
+            }
+        }
+
+        // සංවාදය බාගත කරන්න
+        function downloadChat() {
+            const messages = chatMessages.querySelectorAll('.message');
+            let chatText = 'මගේ AI සහායක - සංවාද ඉතිහාසය\\n\\n';
+            
+            messages.forEach(message => {
+                const content = message.querySelector('.message-content').textContent;
+                const time = message.querySelector('.timestamp').textContent;
+                chatText += `[${time}] ${content}\\n`;
+            });
+            
+            const blob = new Blob([chatText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ai-chat-${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // පිටුව පූරණය වන විට වේලාව යාවත්කාලීන කරන්න
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('timestamp1').textContent = getCurrentTime();
+        });
+    </script>
+</body>
+</html>
